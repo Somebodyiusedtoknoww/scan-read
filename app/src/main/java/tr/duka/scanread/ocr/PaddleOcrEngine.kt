@@ -1,0 +1,211 @@
+package tr.duka.scanread.ocr
+
+import ai.onnxruntime.OnnxTensor
+import ai.onnxruntime.OrtEnvironment
+import ai.onnxruntime.OrtSession
+import android.content.res.AssetManager
+import android.graphics.Bitmap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
+import tr.duka.scanread.text.model.Box
+import tr.duka.scanread.text.model.TextLine
+import tr.duka.scanread.text.model.TextWord
+import java.nio.FloatBuffer
+import kotlin.math.ln
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+
+/** [OcrEngine] for Russian, backed by the bundled PaddleOCR PP-OCRv5 mobile models. */
+class PaddleOcrEngine(private val assets: AssetManager) : OcrEngine {
+
+    private val environment = OrtEnvironment.getEnvironment()
+    private val detector = lazy { load("ocr/det.onnx") }
+    private val recognizer = lazy { load("ocr/eslav_rec.onnx") }
+
+    // Class 0 is the CTC blank; the space comes after the dictionary.
+    private val characters by lazy {
+        listOf("") + assets.open("ocr/eslav_dict.txt").bufferedReader().use { it.readLines() } + " "
+    }
+
+    override suspend fun recognize(bitmap: Bitmap): List<TextLine> = withContext(Dispatchers.Default) {
+        detect(bitmap).mapNotNull { box ->
+            ensureActive()
+            read(bitmap, box)
+        }
+    }
+
+    @Synchronized
+    private fun detect(bitmap: Bitmap): List<Box> {
+        val scale = min(1f, MAX_DETECTION_SIDE / max(bitmap.width, bitmap.height))
+        val width = max(32, (bitmap.width * scale / 32).roundToInt() * 32)
+        val height = max(32, (bitmap.height * scale / 32).roundToInt() * 32)
+        val input = Bitmap.createScaledBitmap(bitmap, width, height, true)
+        val map = run(detector.value, input, DETECTION_MEAN, DETECTION_STD)
+        return findTextBoxes(map, width, height).map {
+            Box(
+                left = it.left * bitmap.width / width,
+                top = it.top * bitmap.height / height,
+                right = it.right * bitmap.width / width,
+                bottom = it.bottom * bitmap.height / height,
+            )
+        }
+    }
+
+    @Synchronized
+    private fun read(bitmap: Bitmap, box: Box): TextLine? {
+        val crop = Bitmap.createBitmap(bitmap, box.left, box.top, box.width, box.height)
+        val width = max(LINE_HEIGHT, LINE_HEIGHT * box.width / box.height)
+        val input = Bitmap.createScaledBitmap(crop, width, LINE_HEIGHT, true)
+        val scores = run(recognizer.value, input, RECOGNITION_MEAN, RECOGNITION_STD)
+        return decodeLine(scores, characters, box)
+    }
+
+    private fun run(session: OrtSession, bitmap: Bitmap, mean: FloatArray, std: FloatArray): FloatArray {
+        val size = bitmap.width * bitmap.height
+        val pixels = IntArray(size)
+        bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+        // Planar blue, green, red: the models were trained on BGR images.
+        val data = FloatArray(size * 3)
+        for (channel in 0..2) for (i in 0 until size) {
+            data[channel * size + i] = ((pixels[i] shr (channel * 8) and 0xFF) / 255f - mean[channel]) / std[channel]
+        }
+        val shape = longArrayOf(1, 3, bitmap.height.toLong(), bitmap.width.toLong())
+        return OnnxTensor.createTensor(environment, FloatBuffer.wrap(data), shape).use { tensor ->
+            session.run(mapOf("x" to tensor)).use { result ->
+                val output = (result[0] as OnnxTensor).floatBuffer
+                FloatArray(output.remaining()).also(output::get)
+            }
+        }
+    }
+
+    private fun load(path: String): OrtSession =
+        environment.createSession(assets.open(path).use { it.readBytes() })
+
+    @Synchronized
+    override fun close() {
+        listOf(detector, recognizer).filter { it.isInitialized() }.forEach { it.value.close() }
+    }
+
+    internal companion object {
+        private const val MAX_DETECTION_SIDE = 1600f
+        private const val LINE_HEIGHT = 48
+        private const val PIXEL_THRESHOLD = 0.3f
+        private const val BOX_THRESHOLD = 0.6f
+        private const val UNCLIP_RATIO = 1.6f
+        private const val MIN_TEXT_SCORE = 0.5f
+        private val DETECTION_MEAN = floatArrayOf(0.485f, 0.456f, 0.406f)
+        private val DETECTION_STD = floatArrayOf(0.229f, 0.224f, 0.225f)
+        private val RECOGNITION_MEAN = floatArrayOf(0.5f, 0.5f, 0.5f)
+        private val RECOGNITION_STD = floatArrayOf(0.5f, 0.5f, 0.5f)
+
+        /** How much likelier (natural log, per letter) a word must be in Latin letters to be read as Latin. */
+        private const val LATIN_MARGIN = 2.0
+
+        /** Boxes around the connected areas of the text probability [map]. */
+        fun findTextBoxes(map: FloatArray, width: Int, height: Int): List<Box> {
+            val boxes = mutableListOf<Box>()
+            val visited = BooleanArray(map.size)
+            val stack = IntArray(map.size)
+            for (start in map.indices) {
+                if (visited[start] || map[start] <= PIXEL_THRESHOLD) continue
+                var left = width
+                var top = height
+                var right = 0
+                var bottom = 0
+                var sum = 0f
+                var count = 0
+                var size = 0
+                stack[size++] = start
+                visited[start] = true
+                while (size > 0) {
+                    val pixel = stack[--size]
+                    val x = pixel % width
+                    val y = pixel / width
+                    left = min(left, x)
+                    right = max(right, x + 1)
+                    top = min(top, y)
+                    bottom = max(bottom, y + 1)
+                    sum += map[pixel]
+                    count++
+                    for (ny in max(0, y - 1)..min(height - 1, y + 1)) for (nx in max(0, x - 1)..min(width - 1, x + 1)) {
+                        val next = ny * width + nx
+                        if (!visited[next] && map[next] > PIXEL_THRESHOLD) {
+                            visited[next] = true
+                            stack[size++] = next
+                        }
+                    }
+                }
+                val box = Box(left, top, right, bottom)
+                if (sum / count < BOX_THRESHOLD || min(box.width, box.height) < 3) continue
+                // The model marks a shrunken core of each line; grow it back to the full text.
+                val margin = (box.width * box.height * UNCLIP_RATIO / (2 * (box.width + box.height))).roundToInt()
+                boxes += box.expand(margin, margin).intersect(Box(0, 0, width, height))
+            }
+            return boxes
+        }
+
+        /**
+         * Greedy CTC decoding; word positions follow from the time steps of their letters. The model
+         * mixes alphabets within words ("Руsskий"), so each word is read as all Russian or all Latin.
+         */
+        fun decodeLine(scores: FloatArray, characters: List<String>, box: Box): TextLine? {
+            val steps = scores.size / characters.size
+            val russian = characters.indices.filter { isRussian(characters[it]) }
+            val latin = characters.indices.filter { isLatin(characters[it]) }
+            // Leaves out letters of other languages, such as the Ukrainian "і".
+            val usable = characters.indices.filter {
+                it in russian || it in latin || characters[it].none(Char::isLetter)
+            }
+            fun score(step: Int, character: Int) = scores[step * characters.size + character]
+            fun best(step: Int, among: List<Int>) = among.maxBy { score(step, it) }
+
+            val words = mutableListOf<TextWord>()
+            val word = mutableListOf<Pair<Int, Int>>()
+            var wordEnd = 0
+            var scoreSum = 0f
+            var letters = 0
+
+            fun x(step: Int) = box.left + box.width * step / steps
+            fun endWord() {
+                if (word.isEmpty()) return
+                val lettersOnly = word.filter { (_, character) -> character in russian || character in latin }
+                fun total(alphabet: List<Int>) = lettersOnly.sumOf { (step, _) -> ln(score(step, best(step, alphabet)) + 1e-6) }
+                val alphabet = if (total(latin) - total(russian) > LATIN_MARGIN * lettersOnly.size) latin else russian
+                val text = word.joinToString("") { (step, character) ->
+                    when {
+                        alphabet === russian && characters[character] == "I" -> "I"
+                        character in russian || character in latin -> characters[best(step, alphabet)]
+                        else -> characters[character]
+                    }
+                }.let { if (alphabet === russian) it.replace("ЬI", "Ы").replace('I', 'И') else it }
+                words += TextWord(text, Box(x(word.first().first), box.top, x(wordEnd), box.bottom))
+                word.clear()
+            }
+
+            var previous = 0
+            for (step in 0 until steps) {
+                val character = best(step, usable)
+                if (characters[character] == " ") {
+                    endWord()
+                } else if (character != 0) {
+                    wordEnd = step + 1
+                    if (character != previous) {
+                        word += step to character
+                        scoreSum += score(step, character)
+                        letters++
+                    }
+                }
+                previous = character
+            }
+            endWord()
+            if (letters == 0 || scoreSum / letters < MIN_TEXT_SCORE) return null
+            return TextLine(words.joinToString(" ") { it.text }, box, words)
+        }
+
+        private fun isRussian(character: String) = character.singleOrNull()?.let { it in 'А'..'я' || it in "Ёё" } == true
+
+        private fun isLatin(character: String) = character.singleOrNull()?.let { it in 'A'..'Z' || it in 'a'..'z' } == true
+    }
+}

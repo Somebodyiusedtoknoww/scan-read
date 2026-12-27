@@ -64,7 +64,7 @@
     <string name="languages_source">Kaynak dil</string>
     <string name="languages_target">Hedef dil</string>
     <string name="languages_models">Dil dosyaları</string>
-    <string name="languages_source_hint">Latin alfabesiyle yazılan diller okunabilir. Japonca, Korece ve Çince ileride eklenecek.</string>
+    <string name="languages_source_hint">Rusça ve Latin alfabesiyle yazılan diller okunabilir. Japonca, Korece ve Çince ileride eklenecek.</string>
 
     <!-- Settings -->
     <string name="settings_title">Ayarlar</string>

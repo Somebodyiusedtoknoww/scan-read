@@ -18,7 +18,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "tr.duka.scanread"
+        applicationId = "tr.duka.scanread.russian"
         minSdk = 26
         targetSdk = 36
         versionCode = 6

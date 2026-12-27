@@ -6,6 +6,8 @@
 
 Everything runs locally on the device: no accounts, no ads, no paid APIs, and no internet connection required once the language files are downloaded.
 
+> **Fork:** adds Russian as a source language, read with the bundled PaddleOCR PP-OCRv5 models.
+
 > **Status:** early release. Works well for Latin-script text such as comics and other pages with speech balloons. See the [roadmap](#roadmap) for what is next.
 
 ---

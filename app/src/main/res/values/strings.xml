@@ -71,7 +71,7 @@
     <string name="languages_source">Read from</string>
     <string name="languages_target">Translate into</string>
     <string name="languages_models">Language files</string>
-    <string name="languages_source_hint">Languages written in the Latin alphabet can be read. Japanese, Korean and Chinese are planned.</string>
+    <string name="languages_source_hint">Russian and languages written in the Latin alphabet can be read. Japanese, Korean and Chinese are planned.</string>
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>

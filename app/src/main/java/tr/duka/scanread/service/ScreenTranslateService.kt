@@ -33,6 +33,7 @@ import tr.duka.scanread.core.locale.LanguageNames
 import tr.duka.scanread.core.notification.NotificationChannels
 import tr.duka.scanread.core.permission.Permissions
 import tr.duka.scanread.ocr.MlKitOcrEngine
+import tr.duka.scanread.ocr.PaddleOcrEngine
 import tr.duka.scanread.overlay.FloatingButton
 import tr.duka.scanread.overlay.TranslationOverlay
 import tr.duka.scanread.overlay.TranslationRenderer
@@ -131,7 +132,6 @@ class ScreenTranslateService : LifecycleService() {
         projection = mediaProjection
 
         capturer = ScreenCapturer(this, mediaProjection).also { it.start() }
-        analyzer = ScreenTextAnalyzer(MlKitOcrEngine())
         floatingButton = FloatingButton(this, onClick = ::onFloatingButtonClicked).also { it.show() }
         _isRunning.value = true
 
@@ -162,6 +162,8 @@ class ScreenTranslateService : LifecycleService() {
     private fun setUpTranslation() {
         dismissOverlay()
         translationEngine?.close()
+        analyzer?.close()
+        analyzer = ScreenTextAnalyzer(if (languagePair.source == "ru") PaddleOcrEngine(assets) else MlKitOcrEngine())
         isModelReady = false
 
         val (selectedBackend, baseEngine) = TranslationBackends.createEngine(this, languagePair)

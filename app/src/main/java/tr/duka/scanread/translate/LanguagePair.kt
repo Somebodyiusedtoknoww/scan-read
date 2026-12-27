@@ -14,12 +14,12 @@ data class LanguagePair(
         const val FALLBACK_TARGET = "es"
 
         /**
-         * Languages that can be read from the screen: Latin-script languages supported by the
-         * bundled text recognizer and by translation. Other scripts need their own OCR models.
+         * Languages that can be read from the screen: Latin-script languages (ML Kit) and
+         * Russian (PaddleOCR) that translation also supports. Other scripts need their own OCR models.
          */
         val SOURCE_LANGUAGES = listOf(
             "en", "es", "fr", "de", "it", "pt", "nl", "id", "pl", "tr",
-            "sv", "da", "ro", "cs", "hu", "fi", "ca", "hr", "sk",
+            "sv", "da", "ro", "cs", "hu", "fi", "ca", "hr", "sk", "ru",
         )
 
         /** Translates from [DEFAULT_SOURCE] into the device language when it is supported. */

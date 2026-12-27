@@ -12,5 +12,7 @@ Third-party components:
 - Comic Relief font, (c) The Comic Relief Project Authors, licensed under the SIL Open Font
   License 1.1 (app/src/main/assets/licenses/ComicRelief-OFL.txt).
 - ONNX Runtime, (c) Microsoft Corporation, MIT License.
+- PP-OCRv5 mobile text detection and East Slavic recognition models, (c) PaddlePaddle Authors,
+  Apache License 2.0 (app/src/main/assets/ocr).
 - Google ML Kit, subject to the ML Kit Terms of Service.
 - AndroidX, Jetpack Compose, Kotlin and kotlinx.coroutines, Apache License 2.0.

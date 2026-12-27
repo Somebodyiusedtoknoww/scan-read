@@ -1,0 +1,20 @@
+name: Build APK
+on:
+  push:
+    branches: [main, russian]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17, cache: gradle }
+      - name: Create a throwaway signing key
+        run: |
+          keytool -genkeypair -keystore app/release.jks -storepass scanread -alias scanread -keyalg RSA -validity 10000 -dname CN=ScanRead
+          printf 'storeFile=release.jks\nstorePassword=scanread\nkeyAlias=scanread\nkeyPassword=scanread\n' > keystore.properties
+      # The "play" distribution gives one APK for all phones and turns off the online update check.
+      - run: ./gradlew testDebugUnitTest assembleRelease -Pscanread.distribution=play
+      - uses: actions/upload-artifact@v4
+        with: { name: scanread-russian, path: app/build/outputs/apk/release/*.apk }
