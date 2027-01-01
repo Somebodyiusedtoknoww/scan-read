@@ -7,7 +7,7 @@ package tr.duka.scanread.core.settings
  * @property targetLanguage language translated into; `null` = the device language.
  * @property buttonSize size of the floating button.
  * @property buttonOpacity floating button opacity, 0.3..1.
- * @property textScale multiplier for translated text size, 0.8..1.3.
+ * @property textScale multiplier for translated text size, 0.5..1.3.
  * @property skipSoundEffects leave sound effects and drawn lettering untranslated.
  * @property onboardingDone the first-run guide was completed.
  * @property autoCheckUpdates look for a new version on GitHub when the app opens (at most daily).
@@ -30,7 +30,7 @@ data class AppSettings(
         const val DEFAULT_BUTTON_OPACITY = 1f
         const val MIN_BUTTON_OPACITY = 0.3f
         const val DEFAULT_TEXT_SCALE = 1f
-        const val MIN_TEXT_SCALE = 0.8f
+        const val MIN_TEXT_SCALE = 0.5f
         const val MAX_TEXT_SCALE = 1.3f
     }
 }

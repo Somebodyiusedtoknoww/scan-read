@@ -163,7 +163,7 @@ class ScreenTranslateService : LifecycleService() {
         dismissOverlay()
         translationEngine?.close()
         analyzer?.close()
-        analyzer = ScreenTextAnalyzer(if (languagePair.source == "ru") PaddleOcrEngine(assets) else MlKitOcrEngine())
+        analyzer = if (languagePair.source == "ru") PaddleOcrEngine.analyzer(assets) else ScreenTextAnalyzer(MlKitOcrEngine())
         isModelReady = false
 
         val (selectedBackend, baseEngine) = TranslationBackends.createEngine(this, languagePair)

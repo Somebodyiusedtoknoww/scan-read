@@ -67,8 +67,8 @@ class TranslationRenderer(
     private val typeface: Typeface? = ResourcesCompat.getFont(context, R.font.comic_relief)
 
     /**
-     * Capital-letter height as a share of the text size for [typeface]. OCR line boxes hug the
-     * capitals of comic lettering, so sizes are chosen to match capital heights, whatever the font.
+     * Capital-letter height as a share of the text size for [typeface]. Sizes are
+     * chosen to match the capital heights of the original, whatever the font.
      */
     private val capHeightRatio: Float = Paint().run {
         typeface = this@TranslationRenderer.typeface
@@ -100,14 +100,9 @@ class TranslationRenderer(
         val layout = fitted.layout
         // Centered on the area; an overflowing layout (wider or taller) extends evenly on both sides.
         val textLeft = area.left + (area.width - layout.width) / 2f
-        val textTop = area.top + (area.height - layout.height) / 2f
+        val textTop = area.top + (area.height - fitted.inkHeight) / 2f - fitted.inkTop
 
         val coverRect = RectF(fill.left.toFloat(), fill.top.toFloat(), fill.right.toFloat(), fill.bottom.toFloat())
-        if (surface.fillMask == null) {
-            // Rectangular covers always extend under overflowing text.
-            coverRect.union(textLeft - TEXT_COVER_MARGIN, textTop - TEXT_COVER_MARGIN,
-                textLeft + layout.width + TEXT_COVER_MARGIN, textTop + layout.height + TEXT_COVER_MARGIN)
-        }
 
         return Prepared(
             cover = surface.fillMask?.let { mask -> maskBitmap(mask, fill.width, fill.height, surface.fillColor) },
@@ -142,11 +137,10 @@ class TranslationRenderer(
     }
 
     private companion object {
-        /** Translated capitals are at most this share of the original line height. */
-        const val CAP_HEIGHT_TARGET = 0.85f
+        /** Share of a line (capitals to descenders) that capitals take up. */
+        const val CAP_HEIGHT_TARGET = 0.77f
         const val CAP_MEASURE_SIZE = 100f
         const val CAP_SAMPLE = "H"
         const val DEFAULT_CAP_HEIGHT_RATIO = 0.7f
-        const val TEXT_COVER_MARGIN = 3f
     }
 }

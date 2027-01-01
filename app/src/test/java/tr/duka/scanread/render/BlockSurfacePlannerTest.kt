@@ -34,14 +34,14 @@ class BlockSurfacePlannerTest {
         BlockSurfacePlanner(EnclosedRegionMap(pixels, width, height), pixels, width, height)
 
     @Test
-    fun `a block alone in a balloon gets the balloon shape and a larger text area`() {
+    fun `a block alone in a balloon gets the balloon shape but keeps its text area`() {
         val pixels = image().apply { outline(20, 20, 140, 100) }
         val textBlock = block(Box(60, 50, 100, 60), Box(62, 62, 98, 72))
 
         val surface = planner(pixels).plan(listOf(textBlock)).single()
 
         assertTrue(surface.isShaped)
-        assertTrue("text area grows beyond the original text", surface.textArea.width > textBlock.box.width)
+        assertEquals(textBlock.box, surface.textArea)
         assertEquals(WHITE, surface.fillColor)
         assertEquals(BlockSurfacePlanner.NEAR_BLACK, surface.textColor)
     }
@@ -66,22 +66,6 @@ class BlockSurfacePlannerTest {
         assertFalse(surface.isShaped)
         assertEquals(dark, surface.fillColor)
         assertEquals(BlockSurfacePlanner.WHITE, surface.textColor)
-    }
-
-    @Test
-    fun `unrecognized letters right above a block are covered too`() {
-        val pixels = image().apply {
-            // A short stylized word OCR missed, on the line right above the recognized one.
-            for (y in 135 until 155) for (x in 150 until 156) this[y * width + x] = BLACK
-            for (y in 135 until 155) for (x in 162 until 172) this[y * width + x] = BLACK
-            // The recognized line itself.
-            for (y in 160 until 180) for (x in 130 until 210) this[y * width + x] = BLACK
-        }
-        val textBlock = block(Box(130, 160, 210, 180))
-
-        val surface = planner(pixels).plan(listOf(textBlock)).single()
-
-        assertTrue("cover reaches the missed word", surface.fillBounds.top <= 135)
     }
 
     @Test

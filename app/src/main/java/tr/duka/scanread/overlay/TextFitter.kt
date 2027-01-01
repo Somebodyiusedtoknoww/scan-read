@@ -1,6 +1,7 @@
 package tr.duka.scanread.overlay
 
 import android.annotation.SuppressLint
+import android.graphics.Rect
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
@@ -23,7 +24,11 @@ class TextFitter(
      * @property fits `false` when even the minimum size does not fit; the layout may then
      * overflow the area.
      */
-    class Result(val layout: StaticLayout, val fits: Boolean)
+    class Result(val layout: StaticLayout, val fits: Boolean) {
+        private val ink = inkOf(layout)
+        val inkTop: Int get() = ink.first
+        val inkHeight: Int get() = ink.last - ink.first
+    }
 
     fun fit(text: String, width: Int, height: Int, maxTextSize: Float): Result {
         val layoutWidth = width.coerceAtLeast(1)
@@ -82,7 +87,7 @@ class TextFitter(
             .build()
 
     private fun fits(layout: StaticLayout, text: String, width: Int, height: Int, hyphenate: Boolean): Boolean {
-        if (layout.height > height) return false
+        if (inkOf(layout).let { it.last - it.first } > height) return false
         if (!hyphenate) {
             val paint = layout.paint
             return text.split(' ').all { paint.measureText(it) <= width }
@@ -108,6 +113,14 @@ class TextFitter(
     }
 
     private companion object {
+        /** Top of the first line's letters to the bottom of the last line's, without font padding. */
+        fun inkOf(layout: StaticLayout): IntRange {
+            val bounds = Rect()
+            val text = layout.text.toString()
+            layout.paint.getTextBounds(text, 0, text.length, bounds)
+            return layout.getLineBaseline(0) + bounds.top..layout.getLineBaseline(layout.lineCount - 1) + bounds.bottom
+        }
+
         const val SEARCH_STEPS = 8
         const val LINE_SPACING = 0.95f
         const val WIDTH_TOLERANCE = 0.5f
