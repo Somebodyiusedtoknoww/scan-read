@@ -126,13 +126,11 @@
     <string name="support_email" translatable="false">support@duka.tr</string>
     <string name="about_source_code_url" translatable="false">https://github.com/duka-tr/scan-read</string>
     <string name="notice_opus_mt" translatable="false">Opus-MT translation models (University of Helsinki)</string>
-    <string name="notice_comic_relief" translatable="false">Comic Relief font</string>
     <string name="notice_onnx_runtime" translatable="false">ONNX Runtime</string>
     <string name="notice_ml_kit" translatable="false">Google ML Kit</string>
     <string name="notice_androidx" translatable="false">AndroidX and Jetpack Compose</string>
     <string name="notice_kotlin" translatable="false">Kotlin and kotlinx.coroutines</string>
     <string name="license_cc_by_4" translatable="false">CC BY 4.0</string>
-    <string name="license_ofl" translatable="false">SIL Open Font License 1.1</string>
     <string name="license_mit" translatable="false">MIT License</string>
     <string name="license_ml_kit" translatable="false">ML Kit Terms of Service</string>
     <string name="license_apache_2" translatable="false">Apache License 2.0</string>

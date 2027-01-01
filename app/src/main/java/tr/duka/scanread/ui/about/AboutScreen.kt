@@ -45,12 +45,6 @@ private class Notice(
 
 private val NOTICES = listOf(
     Notice(R.string.notice_opus_mt, R.string.license_cc_by_4, "https://github.com/Helsinki-NLP/Opus-MT"),
-    Notice(
-        R.string.notice_comic_relief,
-        R.string.license_ofl,
-        "https://github.com/loudifier/Comic-Relief",
-        assetPath = "licenses/ComicRelief-OFL.txt",
-    ),
     Notice(R.string.notice_onnx_runtime, R.string.license_mit, "https://github.com/microsoft/onnxruntime"),
     Notice(R.string.notice_ml_kit, R.string.license_ml_kit, "https://developers.google.com/ml-kit/terms"),
     Notice(R.string.notice_androidx, R.string.license_apache_2, "https://www.apache.org/licenses/LICENSE-2.0"),

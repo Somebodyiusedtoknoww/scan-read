@@ -6,8 +6,6 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
-import android.graphics.Typeface
-import androidx.core.content.res.ResourcesCompat
 import android.text.StaticLayout
 import android.text.TextPaint
 import androidx.core.graphics.withTranslation
@@ -63,15 +61,11 @@ class TranslationRenderer(
         }
     }
 
-    /** Bold comic lettering close to the style comics are usually lettered in (Comic Relief, SIL OFL). */
-    private val typeface: Typeface? = ResourcesCompat.getFont(context, R.font.comic_relief)
-
     /**
-     * Capital-letter height as a share of the text size for [typeface]. Sizes are
+     * Capital-letter height as a share of the text size for the system font. Sizes are
      * chosen to match the capital heights of the original, whatever the font.
      */
     private val capHeightRatio: Float = Paint().run {
-        typeface = this@TranslationRenderer.typeface
         textSize = CAP_MEASURE_SIZE
         val bounds = Rect()
         getTextBounds(CAP_SAMPLE, 0, CAP_SAMPLE.length, bounds)
@@ -90,7 +84,6 @@ class TranslationRenderer(
         val fitter = TextFitter(
             basePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = surface.textColor
-                typeface = this@TranslationRenderer.typeface
             },
             minTextSize = minTextSize,
             locale = textLocale,
@@ -98,8 +91,7 @@ class TranslationRenderer(
         val maxTextSize = item.originalLineHeight * CAP_HEIGHT_TARGET / capHeightRatio * item.textScale
         val fitted = fitter.fit(item.text, area.width, area.height, maxTextSize)
         val layout = fitted.layout
-        // Centered on the area; an overflowing layout (wider or taller) extends evenly on both sides.
-        val textLeft = area.left + (area.width - layout.width) / 2f
+        val textLeft = area.left.toFloat()
         val textTop = area.top + (area.height - fitted.inkHeight) / 2f - fitted.inkTop
 
         val coverRect = RectF(fill.left.toFloat(), fill.top.toFloat(), fill.right.toFloat(), fill.bottom.toFloat())

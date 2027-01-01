@@ -15,7 +15,7 @@ Everything runs locally on the device: no accounts, no ads, no paid APIs, and no
 ## Features
 
 - **Floating button** – works on top of any app. Tap to translate what is currently on screen; tap again or touch the translation to dismiss it. Drag the button anywhere; it snaps to the nearest edge.
-- **In-place rendering** – detects speech balloons, repaints their interior in the balloon's own color and fits the translation inside in a comic-style font, so translated content blends into the image. Sound effects are left untouched.
+- **In-place rendering** – detects speech balloons, repaints their interior in the balloon's own color and fits the translation inside in the system font, so translated content blends into the image. Sound effects are left untouched.
 - **High-quality offline translation** – Opus-MT neural translation models run on the device; Google ML Kit covers other language pairs.
 - **Follows the screen** – the translation disappears as soon as you scroll or switch apps.
 - **Private by design** – screen content is processed only when you tap the button, only on the device, and is never stored or sent anywhere.
@@ -172,7 +172,6 @@ ScanRead is licensed under the [Apache License 2.0](LICENSE). Copyright 2026 duk
 ### Third-party components
 
 - **Opus-MT translation models** © Language Technology Research Group, University of Helsinki — [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Tiedemann, J. & Thottingal, S. (2020). *OPUS-MT – Building open translation services for the World.* EAMT 2020. Redistributed in 4-bit quantized form as release assets.
-- **Comic Relief** font © The Comic Relief Project Authors — [SIL Open Font License 1.1](app/src/main/assets/licenses/ComicRelief-OFL.txt).
 - **ONNX Runtime** © Microsoft Corporation — MIT License.
 - **Google ML Kit** — [ML Kit Terms of Service](https://developers.google.com/ml-kit/terms).
 - **AndroidX, Jetpack Compose, Kotlin** — Apache License 2.0.

@@ -10,7 +10,7 @@ import kotlin.math.max
 
 /**
  * Finds the largest text size at which [text] fits a given area and returns the laid-out text
- * (centered, balanced line breaks).
+ * (left-aligned).
  *
  * Words are kept whole when possible. If even the minimum size does not fit, words may be split
  * at proper hyphenation points of [locale]; as a last resort the text overflows the area.
@@ -38,7 +38,7 @@ class TextFitter(
         search(text, layoutWidth, height, upper, hyphenate = true)?.let { return Result(it, fits = true) }
 
         // Overflowing a little is more readable than words broken in the middle: widen the
-        // layout to the longest word if needed (the caller centers it on the area).
+        // layout to the longest word if needed.
         val paint = paint(minTextSize)
         val longestWord = text.split(' ').maxOf { paint.measureText(it) }.toInt() + 1
         return Result(build(text, max(layoutWidth, longestWord), minTextSize, hyphenate = false), fits = false)
@@ -77,10 +77,10 @@ class TextFitter(
     private fun build(text: String, width: Int, textSize: Float, hyphenate: Boolean): StaticLayout =
         // Each layout keeps its own paint: StaticLayout draws with the paint it was built with.
         StaticLayout.Builder.obtain(text, 0, text.length, paint(textSize), width)
-            .setAlignment(Layout.Alignment.ALIGN_CENTER)
+            .setAlignment(Layout.Alignment.ALIGN_NORMAL)
             .setIncludePad(false)
             .setLineSpacing(0f, LINE_SPACING)
-            .setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED)
+            .setBreakStrategy(Layout.BREAK_STRATEGY_HIGH_QUALITY)
             .setHyphenationFrequency(
                 if (hyphenate) Layout.HYPHENATION_FREQUENCY_FULL else Layout.HYPHENATION_FREQUENCY_NONE,
             )

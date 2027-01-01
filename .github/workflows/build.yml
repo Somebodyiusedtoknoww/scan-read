@@ -10,9 +10,13 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17, cache: gradle }
-      - name: Create a throwaway signing key
+      # Updates install over older builds only if SIGNING_KEY (a base64 keystore) is set as a secret.
+      - name: Set up the signing key
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
         run: |
-          keytool -genkeypair -keystore app/release.jks -storepass scanread -alias scanread -keyalg RSA -validity 10000 -dname CN=ScanRead
+          if [ -n "$SIGNING_KEY" ]; then echo "$SIGNING_KEY" | base64 -d > app/release.jks; echo "::notice::Signed with the permanent key"
+          else keytool -genkeypair -keystore app/release.jks -storepass scanread -alias scanread -keyalg RSA -validity 10000 -dname CN=ScanRead; echo "::notice::Signed with a throwaway key"; fi
           printf 'storeFile=release.jks\nstorePassword=scanread\nkeyAlias=scanread\nkeyPassword=scanread\n' > keystore.properties
       # The "play" distribution gives one APK for all phones and turns off the online update check.
       - run: ./gradlew testDebugUnitTest assembleRelease -Pscanread.distribution=play

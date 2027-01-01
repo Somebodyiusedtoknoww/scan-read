@@ -37,8 +37,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -48,7 +46,6 @@ import tr.duka.scanread.ui.MainViewModel
 import tr.duka.scanread.ui.components.ScreenScaffold
 import kotlin.math.roundToInt
 
-private val ComicFont = FontFamily(Font(R.font.comic_relief))
 private const val PREVIEW_TEXT_SIZE_SP = 16f
 
 @Composable
@@ -93,7 +90,6 @@ fun SettingsScreen(
                     preview = { scale ->
                         Text(
                             text = stringResource(R.string.settings_text_preview),
-                            fontFamily = ComicFont,
                             fontSize = (PREVIEW_TEXT_SIZE_SP * scale).sp,
                         )
                     },

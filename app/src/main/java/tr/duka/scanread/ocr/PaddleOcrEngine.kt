@@ -110,6 +110,9 @@ class PaddleOcrEngine(private val assets: AssetManager) : OcrEngine {
         /** Luminance difference from the background that makes a pixel part of a letter. */
         private const val INK_DISTANCE = 40
 
+        /** "Все" (all) consists only of letters that also exist in Latin. */
+        private val MISREAD_AS_LATIN = mapOf("Bce" to "Все", "BCE" to "ВСЕ")
+
         // Typical letter heights, relative to the font size.
         private const val CAPITAL = 0.71f
         private const val ACCENTED_CAPITAL = 0.9f
@@ -119,7 +122,10 @@ class PaddleOcrEngine(private val assets: AssetManager) : OcrEngine {
         /** How much likelier (natural log, per letter) a word must be in Latin letters to be read as Latin. */
         private const val LATIN_MARGIN = 2.0
 
-        /** An analyzer that, as line heights are exact here, keeps text of different sizes apart. */
+        /**
+         * An analyzer that skips text without Russian letters and, as line heights are exact here,
+         * keeps text of different sizes apart.
+         */
         fun analyzer(assets: AssetManager) = ScreenTextAnalyzer(
             PaddleOcrEngine(assets),
             TextBlockBuilder(
@@ -131,6 +137,7 @@ class PaddleOcrEngine(private val assets: AssetManager) : OcrEngine {
                         maxSameRegionGapRatio = 0.9f,
                     ),
                 ),
+                isWanted = { text -> text.count { isRussian(it.toString()) } >= 2 },
             ),
         )
 
@@ -222,7 +229,7 @@ class PaddleOcrEngine(private val assets: AssetManager) : OcrEngine {
                         character in russian || character in latin -> characters[best(step, alphabet)]
                         else -> characters[character]
                     }
-                }.let { if (alphabet === russian) it.replace("ЬI", "Ы").replace('I', 'И') else it }
+                }.let { if (alphabet === russian) it.replace("ЬI", "Ы").replace('I', 'И') else MISREAD_AS_LATIN[it] ?: it }
                 words += TextWord(text, Box(x(word.first().first), box.top, x(wordEnd), box.bottom))
                 word.clear()
             }

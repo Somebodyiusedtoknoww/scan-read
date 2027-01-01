@@ -10,6 +10,8 @@ class TextBlockBuilder(
     private val grouper: TextBlockGrouper = TextBlockGrouper(),
     private val columnSplitter: ColumnSplitter = ColumnSplitter(),
     private val minLetters: Int = DEFAULT_MIN_LETTERS,
+    /** Blocks whose text it rejects stay untranslated. */
+    private val isWanted: (String) -> Boolean = { true },
 ) {
     /**
      * @param ignoredAreas screen areas whose text is skipped, e.g. system bars.
@@ -32,7 +34,7 @@ class TextBlockBuilder(
         val sourceText = TextNormalizer.joinLines(lines.map(TextLine::text))
         // Skips noise such as page numbers, clocks and stray symbols, as well as web addresses.
         if (sourceText.count(Char::isLetter) < minLetters) return null
-        if (looksLikeAddress(sourceText)) return null
+        if (looksLikeAddress(sourceText) || !isWanted(sourceText)) return null
 
         val isAllCaps = TextNormalizer.isAllCaps(sourceText)
         return TextBlock(
